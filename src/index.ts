@@ -348,7 +348,9 @@ class OverseerrServer {
           name: 'search_media',
           description:
             'Search movies/TV with single/batch/dedupe modes. Dedupe returns actionable status for batch processing.\n' +
-            'Status: NOT_FOUND | ALREADY_AVAILABLE | ALREADY_REQUESTED | SEASON_AVAILABLE | SEASON_REQUESTED | AVAILABLE_FOR_REQUEST',
+            'Status: NOT_FOUND | ALREADY_AVAILABLE | ALREADY_REQUESTED | SEASON_AVAILABLE | SEASON_REQUESTED | AVAILABLE_FOR_REQUEST\n' +
+            'Compact results: status = library availability (AVAILABLE, PARTIALLY_AVAILABLE, PROCESSING, PENDING, DELETED, NOT_REQUESTED); ' +
+            'requestStatus = latest request (a COMPLETED request on DELETED media is not in the library).',
           inputSchema: {
             type: 'object',
             properties: {
@@ -1938,40 +1940,33 @@ class OverseerrServer {
   }
 
   private formatCompactResult(item: SearchResultItem, mediaInfo?: MediaInfo): CompactMediaResult {
-    let status = 'NOT_REQUESTED';
-    
     // Use explicitly passed mediaInfo, or fall back to mediaInfo embedded in the search result item
     const info = mediaInfo || item.mediaInfo;
-    if (info) {
-      // Use the shared media status labels, including Seerr's DELETED status.
-      if (info.status && info.status !== 1) {
-        status = this.getMediaStatusString(info.status);
-      }
-      // Request status takes precedence when present (e.g. APPROVED, PENDING_APPROVAL)
-      if (info.requests && info.requests.length > 0) {
-        const latestRequest = info.requests[0];
-        status = this.getStatusString(latestRequest.status);
-      }
-    }
-    
+    const latestRequest = info?.requests?.[0];
+    // status is library availability (media status); a COMPLETED request can still have DELETED media.
+    const status = info?.status && info.status !== 1
+      ? this.getMediaStatusString(info.status)
+      : latestRequest ? 'UNKNOWN' : 'NOT_REQUESTED';
+
     return {
       id: item.id,
       type: item.mediaType,
       title: item.title || item.name || 'Unknown',
       year: item.releaseDate?.substring(0, 4) || item.firstAirDate?.substring(0, 4),
       rating: item.voteAverage,
-      status: status,
+      status,
+      ...(latestRequest ? { requestStatus: this.getStatusString(latestRequest.status) } : {}),
     };
   }
 
+  /** Request status (Seerr MediaRequestStatus), not library availability. */
   private getStatusString(status: number): string {
     const statusMap: { [key: number]: string } = {
       1: 'PENDING_APPROVAL',
       2: 'APPROVED',
       3: 'DECLINED',
-      4: 'PENDING',
-      5: 'AVAILABLE',
-      6: 'DELETED',
+      4: 'FAILED',
+      5: 'COMPLETED',
     };
     return statusMap[status] || 'UNKNOWN';
   }

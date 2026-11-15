@@ -343,7 +343,10 @@ export interface CompactMediaResult {
   title: string;
   year?: string;
   rating?: number;
+  /** Media (library) status: NOT_REQUESTED, PENDING, PROCESSING, PARTIALLY_AVAILABLE, AVAILABLE, DELETED. */
   status?: string;
+  /** Latest request's status: PENDING_APPROVAL, APPROVED, DECLINED, FAILED, COMPLETED. */
+  requestStatus?: string;
 }
 
 export interface RequestResult {
