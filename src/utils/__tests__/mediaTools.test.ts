@@ -269,7 +269,8 @@ test('search_media: includeDetails and checkAvailability work in compact single 
       includeDetails: { fields: ['mediaType', 'numberOfSeasons', 'numberOfEpisodes', 'seasons', 'mediaStatus'] },
     });
     const item = result.results[0];
-    assert.equal(item.status, 'APPROVED');
+    assert.equal(item.status, 'PARTIALLY_AVAILABLE');
+    assert.equal(item.requestStatus, 'APPROVED');
     assert.equal(item.details.mediaType, 'tv');
     assert.equal(item.details.numberOfSeasons, 1);
     assert.equal(item.details.numberOfEpisodes, 48);
@@ -286,7 +287,8 @@ test('search_media: failed detail lookup preserves single and batch search hits'
       assert.equal(batch.summary.failed, 0);
       for (const results of [single.results, batch.results[0].results]) {
         assert.deepEqual(results.map((item: any) => item.id), [154526, 999]);
-        assert.equal(results[0].status, 'APPROVED');
+        assert.equal(results[0].status, 'PARTIALLY_AVAILABLE');
+        assert.equal(results[0].requestStatus, 'APPROVED');
         if ('includeDetails' in enrichment) assert.equal(results[0].details.numberOfEpisodes, 48);
         assert.equal(results[1].title, 'Unresolvable search hit');
         assert.equal(results[1].status, 'AVAILABLE');
@@ -338,6 +340,34 @@ test('search_media: checkAvailability alone fetches current media state', async 
     assert.equal(search.results[0].status, 'DELETED');
     const raw = await call('get_media_details', { mediaType: 'tv', mediaId: 154526, level: 'full' });
     assert.equal(raw.mediaInfo.status, 7);
+  });
+});
+
+test('search_media: compact status is the media status; a completed request on deleted media is not AVAILABLE', async () => {
+  const details = showDetails();
+  details.mediaInfo.status = 7;
+  details.mediaInfo.requests = [{
+    id: 264, status: 5, seasons: [], requestedBy: { id: 1, email: 'test@example.com' }, createdAt: '2026-01-01',
+  }];
+  await withTools(details, async call => {
+    for (const checkAvailability of [true, false]) {
+      const hit = (await call('search_media', { query: 'MF Ghost', checkAvailability })).results[0];
+      assert.equal(hit.status, 'DELETED');
+      assert.equal(hit.requestStatus, 'COMPLETED');
+    }
+  }, { searchResults: [{ id: 154526, name: 'MF GHOST', mediaType: 'tv', overview: '', mediaInfo: details.mediaInfo }] });
+  await withTools(showDetails(), async call => {
+    const search = await call('search_media', { query: 'MF Ghost', checkAvailability: true });
+    assert.equal(search.results[0].status, 'PARTIALLY_AVAILABLE');
+    assert.equal(search.results[0].requestStatus, 'APPROVED');
+  });
+});
+
+test('search_media: hits with no request carry no requestStatus', async () => {
+  await withTools(showDetails(), async call => {
+    const search = await call('search_media', { query: 'MF Ghost' });
+    assert.equal(search.results[0].status, 'NOT_REQUESTED');
+    assert.equal('requestStatus' in search.results[0], false);
   });
 });
 
