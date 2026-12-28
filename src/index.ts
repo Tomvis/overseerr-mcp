@@ -15,7 +15,7 @@ import { VERSION } from './version.js';
 import { normalizeTitle, extractSeasonNumber, inferExpectedMediaType, selectBestMatch } from './utils/normalize.js';
 import { batchWithRetry } from './utils/retry.js';
 import { classifyAvailability, isActiveRequest, trackedSeasonNumbers } from './utils/availabilityClassifier.js';
-import { label as mediaStatusLabel, statusForQuality } from './utils/mediaStatus.js';
+import { isTracked, label as mediaStatusLabel, statusForQuality } from './utils/mediaStatus.js';
 import {
   SearchResult,
   SearchResultItem,
@@ -1706,17 +1706,31 @@ class OverseerrServer {
       throw new McpError(ErrorCode.InvalidParams, 'requestId or requestIds required for delete');
     }
 
+    // Requests for the same media in one batch share a single removal.
+    const removals = new Map<string, Promise<void>>();
+
     const results = await batchWithRetry(ids, async (id) => {
       if (!args.removeMedia) {
         await this.client.deleteRequest(id);
         return { id, deleted: true };
       }
-      // Files first: if the *arr removal fails, the request stays and the call can be retried.
-      const request = await this.client.getRequest(id);
-      await this.client.removeMediaFiles(request.media.id, request.is4k ?? false);
-      await this.client.deleteRequest(id);
-      await this.client.deleteMedia(request.media.id);
-      return { id, deleted: true, mediaId: request.media.id, mediaRemoved: true };
+      const { media, is4k = false } = await this.client.getRequest(id);
+      // HD and 4K share one media row, so clearing it would also drop the other version.
+      const clearMedia = !isTracked(statusForQuality(media, !is4k));
+
+      const key = `${media.id}:${is4k}`;
+      let removal = removals.get(key);
+      if (!removal) {
+        removal = this.removeMedia(media.id, is4k, clearMedia).catch(error => {
+          removals.delete(key);
+          throw error;
+        });
+        removals.set(key, removal);
+      }
+      await removal;
+
+      if (!clearMedia) await this.client.deleteRequest(id);
+      return { id, deleted: true, mediaId: media.id, mediaRemoved: true };
     });
 
     const successful = results.filter(r => r.success);
@@ -1732,6 +1746,12 @@ class OverseerrServer {
         }, null, 2),
       }],
     };
+  }
+
+  /** Files first: if the *arr removal fails, the request stays. Both calls are safe to repeat. */
+  private async removeMedia(mediaId: number, is4k: boolean, clearMedia: boolean): Promise<void> {
+    await this.client.removeMediaFiles(mediaId, is4k);
+    if (clearMedia) await this.client.deleteMedia(mediaId);
   }
 
   private async handleGetDetails(args: GetDetailsArgs) {

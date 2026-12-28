@@ -223,10 +223,11 @@ export class SeerrApiClient {
   /** Seerr's "Remove from Radarr/Sonarr": deletes the item and its files in the *arr. */
   async removeMediaFiles(mediaId: number, is4k = false): Promise<void> {
     await this.http.delete(`/media/${mediaId}/file`, { params: { is4k } });
+    this.cache.invalidate('requests');
     this.cache.invalidate('mediaDetails');
   }
 
-  /** Seerr's "Clear data": drops the media row, so it no longer shows as available or processing. */
+  /** Seerr's "Clear data": drops the media row (HD and 4K) and every request for it. */
   async deleteMedia(mediaId: number): Promise<void> {
     await this.http.delete(`/media/${mediaId}`);
     this.cache.invalidate('requests');

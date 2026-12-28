@@ -19,6 +19,7 @@ export interface MediaRequest extends MediaRequestSummary {
     id: number;
     tmdbId: number;
     status: number;
+    status4k?: number;
     seasons?: Array<{ seasonNumber: number; status: number }>;
   };
 }
