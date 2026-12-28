@@ -19,6 +19,7 @@ export interface MediaRequest extends MediaRequestSummary {
     id: number;
     tmdbId: number;
     status: number;
+    status4k?: number;
     seasons?: Array<{ seasonNumber: number; status: number }>;
   };
 }
@@ -147,6 +148,7 @@ export interface ManageRequestsArgs {
   take?: number;
   skip?: number;
   sort?: 'added' | 'modified';
+  removeMedia?: boolean;
 }
 
 export interface GetDetailsArgs {

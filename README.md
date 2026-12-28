@@ -209,6 +209,13 @@ manage_media_requests({
   requestIds: [123, 124, 125]
 })
 
+// Delete a request, and remove the media and its files from Radarr/Sonarr
+manage_media_requests({
+  action: "delete",
+  requestId: 123,
+  removeMedia: true
+})
+
 // Get summary statistics
 manage_media_requests({
   action: "list",
