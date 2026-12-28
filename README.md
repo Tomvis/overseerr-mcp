@@ -266,6 +266,9 @@ Simply ask your AI assistant:
 - `OVERSEERR_URL` - Use `SEERR_URL` instead
 - `OVERSEERR_API_KEY` - Use `SEERR_API_KEY` instead
 
+**Optional:**
+- `SEERR_API_USER` - Seerr user id to act as. Requests are filed under this user with their permissions, instead of the admin's.
+
 **Optional (with defaults):**
 ```bash
 CACHE_ENABLED=true                   # Enable caching

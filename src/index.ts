@@ -197,6 +197,12 @@ if (!keyValidation.valid) {
   throw new Error(`Invalid SEERR_API_KEY: ${keyValidation.error}`);
 }
 
+// Optional: the Seerr user to act as (default: the API key's admin account)
+const SEERR_API_USER = process.env.SEERR_API_USER || undefined;
+if (SEERR_API_USER && !/^[1-9]\d*$/.test(SEERR_API_USER)) {
+  throw new Error('Invalid SEERR_API_USER: must be a numeric Seerr user id');
+}
+
 class OverseerrServer {
   private server: Server;
   private client: SeerrApiClient;
@@ -214,7 +220,7 @@ class OverseerrServer {
       }
     );
 
-    this.client = new SeerrApiClient(SEERR_URL!, SEERR_API_KEY!);
+    this.client = new SeerrApiClient(SEERR_URL!, SEERR_API_KEY!, undefined, SEERR_API_USER);
     this.setupToolHandlers();
 
     this.server.onerror = (error: Error) => console.error('[MCP Error]', error);

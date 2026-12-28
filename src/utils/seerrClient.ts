@@ -51,11 +51,13 @@ export class SeerrApiClient {
   private readonly http: AxiosInstance;
   private readonly cache: CacheManager;
 
-  constructor(url: string, apiKey: string, cache?: CacheManager) {
+  constructor(url: string, apiKey: string, cache?: CacheManager, apiUser?: string) {
     this.http = axios.create({
       baseURL: `${url}/api/v1`,
       headers: {
         'X-Api-Key': apiKey,
+        // Seerr then acts as this user, with that user's permissions, instead of the admin.
+        ...(apiUser ? { 'X-API-User': apiUser } : {}),
         'Content-Type': 'application/json',
       },
       timeout: 30_000,
