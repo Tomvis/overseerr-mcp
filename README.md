@@ -14,7 +14,7 @@
 - **🎯 Batch Dedupe Mode** - Check 50-100 titles in one operation
 - **🔄 Smart Caching** - 70-85% API call reduction
 - **🛡️ Safety Features** - Multi-season confirmation, validation
-- **📦 6 Tools** - Search, request, and manage media | Discover Radarr/Sonarr server configurations
+- **📦 8 Tools** - Search, discover, request, and manage media and issues | Discover Radarr/Sonarr server configurations
 
 ## 🔒 Security
 
@@ -42,6 +42,8 @@
 | **get_media_details** | Get media info | Batch lookup, flexible detail levels (basic/standard/full) |
 | **get_services** | List Radarr/Sonarr servers | Discover server IDs, active defaults, 4K status |
 | **get_service_details** | Get server config | Quality profiles, root folders, tags per server |
+| **discover_media** | Browse trending/upcoming/popular | Movies and/or TV, with library and request status |
+| **manage_issues** | Manage issues | List/create/comment/resolve/reopen, by TMDB id, season and episode |
 
 ## 📋 Prerequisites
 

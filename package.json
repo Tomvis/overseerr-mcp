@@ -48,6 +48,14 @@
         {
           "name": "get_service_details",
           "description": "Get quality profiles, root folders, and tags for a specific Radarr/Sonarr server"
+        },
+        {
+          "name": "discover_media",
+          "description": "Browse trending, upcoming or popular movies and TV shows with their library status"
+        },
+        {
+          "name": "manage_issues",
+          "description": "Manage issues with library media - list, get, create, comment, resolve, or reopen"
         }
       ]
     }
